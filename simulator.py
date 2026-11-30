@@ -1,4 +1,5 @@
 import numpy as np
+import time
 from config import (
     TERRAIN_FILE,
     NUM_STEPS,
@@ -130,7 +131,7 @@ class DroneSimulator:
             return 0.0
 
         if self.route_name == "snake":
-            return 0.25 * np.cos(2.0 * np.pi * t / 40.0)
+            return 0.25 * np.cos(2.0 * np.pi * t / 35.0)
 
         if self.route_name == "maneuver": #ai
             if 15.0 <= t < 17.0:
@@ -233,6 +234,7 @@ if __name__ == "__main__":
     print(f"Финиш: x={x1:.2f}, y={y1:.2f}, yaw={yaw1:.3f}")
     print(f"Последний скан: центр={lidar[0]:.2f} м, конус min={lidar[1:].min():.2f} м, max={lidar[1:].max():.2f} м")
     """
+    """
     H = generate_map()
     sim = DroneSimulator(H, route_name="snake", noise_cfg=DEFAULT_NOISE_CFG)
     x0, y0, z0, yaw0 = sim.get_true_state()
@@ -254,3 +256,26 @@ if __name__ == "__main__":
     print(f"Истина финиш: x={x1:.2f}, y={y1:.2f}, yaw={yaw1:.3f}")
     print(f"По датчикам:  x={noisy_x:.2f}, y={noisy_y:.2f}, yaw={noisy_yaw:.3f}")
     print(f"Накопленная ошибка (дрейф): {drift:.2f} м")
+    """
+    H = generate_map()
+    sim = DroneSimulator(H, route_name="snake", noise_cfg=DEFAULT_NOISE_CFG, seed=None)
+    sim.measure_lidar()
+
+    times_ms = []
+    for _ in range(NUM_STEPS):
+        turn_rate = sim.get_turn_rate()
+        sim.move(turn_rate=turn_rate)
+        sim.step_count += 1
+
+        t0 = time.perf_counter()
+        sim.measure_lidar()
+        t1 = time.perf_counter()
+
+        times_ms.append((t1 - t0) * 1000.0)
+
+    times_ms = np.array(times_ms)
+    print(f"Сканов по 51 лучу:     {len(times_ms)}")
+    print(f"Среднее время 1 скана: {times_ms.mean():.3f} мс")
+    print(f"Медиана:               {np.median(times_ms):.3f} мс")
+    print(f"Мин / Макс:            {times_ms.min():.3f} / {times_ms.max():.3f} мс")
+    print(f"Суммарно за полет:     {times_ms.sum():.1f} мс ({times_ms.sum() / 1000:.2f} с)")

@@ -78,7 +78,7 @@ def record_telemetry(
 def run_simulation(
     route_name: str = "snake",
     noise_cfg: dict = DEFAULT_NOISE_CFG,
-    seed: int | None = None, # ai
+    seed: int | None = None, 
     visualize: bool = True, 
     vis_every: int = 20, # шаг
 ) -> dict[str, list[float]]:
@@ -104,7 +104,7 @@ def run_simulation(
         pos_errors=pos_errors,
         yaw_errors_deg=yaw_errors_deg,
         vis=vis,
-        vis_every=vis_every, # ai
+        vis_every=vis_every,
     )
 
     # основной цикл полёта (t = 1..NUM_STEPS)
@@ -119,7 +119,7 @@ def run_simulation(
             pos_errors=pos_errors,
             yaw_errors_deg=yaw_errors_deg,
             vis=vis,
-            vis_every=vis_every, # ai
+            vis_every=vis_every,
         )
 
     if vis is not None:
@@ -132,9 +132,9 @@ def run_simulation(
 
 if __name__ == "__main__":
     run_simulation(
-        route_name="snake",
+        route_name="straight",
         noise_cfg=DEFAULT_NOISE_CFG,
         seed=None,
         visualize=True,
-        vis_every=10,
+        vis_every=20,
     )
