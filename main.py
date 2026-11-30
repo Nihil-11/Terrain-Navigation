@@ -7,8 +7,8 @@ from visualizer import DroneVisualizer
 
 # вычисление ошибки позиции в метрах и курса в градусах
 def compute_errors(true_state: np.ndarray, est_state: np.ndarray) -> tuple[float, float]:
-    tx, ty, _, tyaw = true_state # ai
-    ex, ey, _, eyaw = est_state # ai
+    tx, ty, _, tyaw = true_state 
+    ex, ey, _, eyaw = est_state 
 
     err_pos = float(np.hypot(tx - ex, ty - ey))
     err_yaw = float(np.degrees(abs(wrap_angle(tyaw - eyaw))))
@@ -19,7 +19,7 @@ def compute_errors(true_state: np.ndarray, est_state: np.ndarray) -> tuple[float
 def initialize_filter(
     pf: ParticleFilter,
     sim: DroneSimulator,
-    rng: np.random.Generator, # ai
+    rng: np.random.Generator, 
 ) -> np.ndarray:
     lidar_0, start_yaw = sim.get_initial_measurement() # первый замер лидара, также получаем начальный курс
     pf.initialize(start_yaw=start_yaw, rng=rng)
@@ -57,8 +57,8 @@ def record_telemetry(
     particles: np.ndarray,
     pos_errors: list[float],
     yaw_errors_deg: list[float],
-    vis: DroneVisualizer | None, # ai
-    vis_every: int, # ai
+    vis: DroneVisualizer | None, 
+    vis_every: int, 
     log_every: int = 10, # ai
 ):
     err_pos, err_yaw = compute_errors(true_state, est_state)
@@ -72,24 +72,23 @@ def record_telemetry(
             f"Ошибка курса: {err_yaw:5.2f} град"
         )
 
-    if vis is not None and (step == 0 or step % vis_every == 0 or step == total_steps): # ai
+    if vis is not None and (step == 0 or step % vis_every == 0 or step == total_steps): 
         vis.update(true_state, est_state=est_state, particles=particles, step=step)
-
 
 def run_simulation(
     route_name: str = "snake",
     noise_cfg: dict = DEFAULT_NOISE_CFG,
     seed: int | None = None, # ai
-    visualize: bool = True, # ai
-    vis_every: int = 20, # ai 
+    visualize: bool = True, 
+    vis_every: int = 20, # шаг
 ) -> dict[str, list[float]]:
     
     # инициализация окружения и модулей
     height_map = generate_map()
     sim = DroneSimulator(height_map, route_name=route_name, noise_cfg=noise_cfg, seed=seed)
     pf = ParticleFilter(height_map)
-    pf_rng = np.random.default_rng(seed) # ai
-    vis = DroneVisualizer(height_map) if visualize else None # ai
+    pf_rng = np.random.default_rng(seed)
+    vis = DroneVisualizer(height_map) if visualize else None 
 
     pos_errors: list[float] = []
     yaw_errors_deg: list[float] = []
@@ -104,7 +103,7 @@ def run_simulation(
         particles=pf.particles,
         pos_errors=pos_errors,
         yaw_errors_deg=yaw_errors_deg,
-        vis=vis, # ai
+        vis=vis,
         vis_every=vis_every, # ai
     )
 
@@ -119,11 +118,11 @@ def run_simulation(
             particles=pf.particles,
             pos_errors=pos_errors,
             yaw_errors_deg=yaw_errors_deg,
-            vis=vis, # ai
+            vis=vis,
             vis_every=vis_every, # ai
         )
 
-    if vis is not None: # ai
+    if vis is not None:
         vis.finish()
 
     return {
@@ -131,7 +130,7 @@ def run_simulation(
         "yaw_errors_deg": yaw_errors_deg,
     }
 
-if __name__ == "__main__": # ai
+if __name__ == "__main__":
     run_simulation(
         route_name="snake",
         noise_cfg=DEFAULT_NOISE_CFG,
