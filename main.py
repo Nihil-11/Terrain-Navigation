@@ -19,7 +19,7 @@ def compute_errors(true_state: np.ndarray, est_state: np.ndarray) -> tuple[float
 def initialize_filter(
     pf: ParticleFilter,
     sim: DroneSimulator,
-    rng: np.random.Generator,
+    rng: np.random.Generator, # ai
 ) -> np.ndarray:
     lidar_0, start_yaw = sim.get_initial_measurement() # первый замер лидара, также получаем начальный курс
     pf.initialize(start_yaw=start_yaw, rng=rng)
@@ -36,7 +36,7 @@ def initialize_filter(
 def step_filter(
     pf: ParticleFilter,
     sim: DroneSimulator,
-    rng: np.random.Generator,
+    rng: np.random.Generator, # ai
 ) -> np.ndarray:
     lidar_ranges, measured_dist, measured_dyaw = sim.step()
 
@@ -57,9 +57,9 @@ def record_telemetry(
     particles: np.ndarray,
     pos_errors: list[float],
     yaw_errors_deg: list[float],
-    vis: DroneVisualizer | None,
-    vis_every: int,
-    log_every: int = 10,
+    vis: DroneVisualizer | None, # ai
+    vis_every: int, # ai
+    log_every: int = 10, # ai
 ):
     err_pos, err_yaw = compute_errors(true_state, est_state)
     pos_errors.append(err_pos)
@@ -72,16 +72,16 @@ def record_telemetry(
             f"Ошибка курса: {err_yaw:5.2f} град"
         )
 
-    if vis is not None and (step == 0 or step % vis_every == 0 or step == total_steps):
+    if vis is not None and (step == 0 or step % vis_every == 0 or step == total_steps): # ai
         vis.update(true_state, est_state=est_state, particles=particles, step=step)
 
 
 def run_simulation(
     route_name: str = "snake",
     noise_cfg: dict = DEFAULT_NOISE_CFG,
-    seed: int | None = None,
-    visualize: bool = True,
-    vis_every: int = 10, # 
+    seed: int | None = None, # ai
+    visualize: bool = True, # ai
+    vis_every: int = 20, # ai 
 ) -> dict[str, list[float]]:
     
     # инициализация окружения и модулей
