@@ -8,11 +8,11 @@ MAP_SIZE_METERS = MAP_SIZE * MAP_RESOLUTION    # Физический разме
 
 MAPS = {
     "mountains": {"file": "terrain.npy",       "resolution": 1.63},
-    "city":      {"file": "terrain_city.npy",  "resolution": 3.58},  
+    "city":      {"file": "terrain_city.npy",  "resolution": 3.17},  
     "plain":     {"file": "terrain_plain.npy", "resolution": 3.25}, 
 }
 
-ACTIVE_MAP = "plain"                         #"mountains", "city" или "plain"
+ACTIVE_MAP = "city"                         #"mountains", "city" или "plain"
 
 TERRAIN_FILE = MAPS[ACTIVE_MAP]["file"]     
 MAP_SIZE = 2500                                # Размер матрицы в ячейках (2500 x 2500)
