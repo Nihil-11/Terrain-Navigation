@@ -44,15 +44,14 @@ class ParticleFilter:
         init_yaw_std: float = 0.02, # шум
         rng: np.random.Generator | None = None,
     ):
-        if rng is None: rng = np.random.default_rng()
+        if rng is None: rng = np.random.default_rng() # ai
 
         if MARGIN is not None:
             m = float(MARGIN)
             if m < 0.0 or 2.0 * m >= MAP_SIZE_METERS:
                 raise ValueError("Некорректное значение margin для размера карты")
             low, high = m, MAP_SIZE_METERS - m
-        else:
-            low, high = 0.0, MAP_SIZE_METERS
+        else: low, high = 0.0, MAP_SIZE_METERS
 
         self.yaw = float(wrap_angle(float(start_yaw))) # чтобы угол yaw был в полуинтервале [-pi, pi)
         yaw_noise = rng.normal(0.0, init_yaw_std, size=self.num_particles) if init_yaw_std > 0.0 else 0.0
@@ -72,7 +71,7 @@ class ParticleFilter:
         dt: float = DT, # шаг времени
         gyro_noise_std: float = GYRO_NOISE_STD, # шум гироскопа (угловой скорости)
         accel_noise_std: float = ACCEL_NOISE_STD, # шум величины шага за такт (шум уск.)
-        rng: np.random.Generator | None = None,
+        rng: np.random.Generator | None = None, # ai
     ):
         if rng is None: rng = np.random.default_rng()
 
@@ -161,21 +160,16 @@ class ParticleFilter:
             valid_sq_sum = np.sum(sq_diff[:, valid_ranges], axis=1)
             mse = valid_sq_sum / float(valid_counts)
 
-        # AI --------
-
-        # Гауссово правдоподобие в логарифмах с численной стабилизацией
+        # Гауссово правдоподобие в логарифмах с численной стабилизацией # ai
         log_w = -mse / (2.0 * (float(sigma_eff) ** 2))
         log_w = log_w - np.max(log_w)
         raw_w = np.exp(log_w)
-
-        # AI --------
 
         # распределение весов
         weight_sum = np.sum(raw_w)
         if not np.isfinite(weight_sum) or weight_sum <= 0.0:
             self.weights.fill(1.0 / self.num_particles)
-        else:
-            self.weights = raw_w / weight_sum
+        else: self.weights = raw_w / weight_sum
 
     # итоговая оценка состояния [x, y, z, yaw] по облаку частиц и их измененным весам
     def get_estimate(self) -> tuple[float, float, float, float]:
@@ -214,19 +208,19 @@ class ParticleFilter:
             weights = np.full(n, 1.0 / n, dtype=np.float64)
         else: weights = self.weights / weight_sum
 
-        cdf = np.cumsum(weights) # кум. сумма весов образует интервал [0; 1]
+        cdf = np.cumsum(weights) # кум. сумма весов образует интервал [0; 1] 
         cdf[-1] = 1.0 # правый конец интервала = 1 (пишу явно, чтобы не было например 0.99998 тк float)
 
         # случайный сдвиг в первом интервале [0, 1/n)
         u0 = rng.uniform(0.0, 1.0 / n)
 
-        # позиция на интервале для N частиц с учетом сдвига u0 и шагом 1/n 
+        # позиция на интервале для каждой частицы с учетом сдвига u0 и шагом 1/n 
         positions = u0 + np.arange(n, dtype=np.float64) / n 
 
         # для каждой точки из positions берется индекс интервала из cdf, в который эта точка попала  
         # side="right" для того, чтобы точка на конце интервала относилась к след. интервалу
-        indices = np.searchsorted(cdf, positions, side="right")
-        indices = np.clip(indices, 0, n - 1)
+        indices = np.searchsorted(cdf, positions, side="right") # ai
+        indices = np.clip(indices, 0, n - 1) # ai
 
         resampled = self.particles[indices].copy()
         resampled[:, 0] = np.clip(resampled[:, 0], 0.0, MAP_SIZE_METERS) # ограничение координат для страховки
