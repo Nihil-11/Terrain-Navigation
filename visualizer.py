@@ -85,7 +85,8 @@ PYTHON/NUMPY:
 
 
 class DroneVisualizer:
-    def __init__(self, height_map):
+    def __init__(self, height_map, sim=None):
+        self.sim = sim
         plt.ion()  # Включаем интерактивный режим, чтобы окно не блокировало цикл программы
 
         # ИЗМЕНЕНО: два поля рядом, размер под экран и авто-выравнивание
@@ -172,7 +173,7 @@ class DroneVisualizer:
             marker=".",
             color="blue",
             markersize=2.5,
-            zorder=2,
+            zorder=7,
             label="Частицы",
         )
         
@@ -190,35 +191,37 @@ class DroneVisualizer:
         self.ax_pf.legend(loc="upper right", fontsize="small")
         # КОНЕЦ ДОБАВЛЕННОГО БЛОКА 
 
-    def update(self, true_state, est_state=None, particles=None, step=None):     # ИЗМЕНЕНО: принимаем кортежи состояний и массив частиц целиком
-        x, y, _, yaw = true_state
+    def get_true_state(self):
+        if self.sim is None:
+            return None
+        return self.sim.get_true_state()
 
-        self.path_x.append(x)
-        self.path_y.append(y)
+    def update(self, est_state=None, particles=None, step=None):
+        true_state = self.get_true_state()
 
-        # Обновляем хвост и точку самого дрона слева
-        self.trail_line.set_data(self.path_x, self.path_y)
-        self.drone_dot.set_data([x], [y])
+        if true_state is not None:
+            x, y, _, yaw = true_state
 
-        nose_len = 100.0
-        self.heading_line.set_data(
-            [x, x + nose_len * np.cos(yaw)],
-            [y, y + nose_len * np.sin(yaw)],
-        )
+            self.path_x.append(x)
+            self.path_y.append(y)
 
-        self.cone_circle.center = (x, y)
+            self.trail_line.set_data(self.path_x, self.path_y)
+            self.drone_dot.set_data([x], [y])
+
+            nose_len = 100.0
+            self.heading_line.set_data(
+                [x, x + nose_len * np.cos(yaw)],
+                [y, y + nose_len * np.sin(yaw)],
+            )
+
+            self.cone_circle.center = (x, y)
+            self.true_dot_pf.set_data([x], [y])
 
         if step is not None:
             self.ax_drone.set_title(f"Реальное движение дрона (шаг {step})")
 
-        # ДОБАВЛЕНО: обновление правой панели (фильтр частиц)
-        self.true_dot_pf.set_data([x], [y])
-
         if particles is not None:
             self.particles_dots.set_data(particles[:, 0], particles[:, 1])
-
-
-        # КОНЕЦ ДОБАВЛЕННОГО БЛОКА
 
         self.fig.canvas.draw_idle()
         plt.pause(0.01)
@@ -233,15 +236,14 @@ if __name__ == "__main__":
 
     H = generate_map()
     sim = DroneSimulator(H, route_name="snake", noise_cfg=DEFAULT_NOISE_CFG)
-    vis = DroneVisualizer(H)
+    vis = DroneVisualizer(H, sim=sim)
 
-    vis.update(sim.get_true_state(), step=0)
+    vis.update(step=0)
 
     for step in range(1, NUM_STEPS + 1):
         sim.step()
 
-        # Обновляем каждые 10 шагов
         if step % 10 == 0:
-            vis.update(sim.get_true_state(), step=step)
+            vis.update(step=step)
 
     vis.finish()
