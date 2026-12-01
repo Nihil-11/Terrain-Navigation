@@ -112,7 +112,7 @@ class ParticleFilter:
     def update_weights(
         self,
         lidar_ranges: np.ndarray, # длины лучей с лидара
-        sigma_eff: float = 130.0, # эффективное стандартное отклонение
+        sigma_eff: float = 120.0, # эффективное стандартное отклонение
         out_of_bounds_penalty: float = 10000.0, # сильный штраф за уход луча за карту (чтоб потом его откинуть)
     ):
         ranges = np.asarray(lidar_ranges, dtype=np.float64) # длины лучей с лидара: (51,)
