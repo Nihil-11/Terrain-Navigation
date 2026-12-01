@@ -54,5 +54,10 @@ def run_simulation(
     if vis is not None:
         vis.finish()
 
+    return {
+        "pos_errors": pos_errors,
+        "yaw_errors_deg": yaw_errors_deg,
+    }
+
 if __name__ == "__main__":
     run_simulation()

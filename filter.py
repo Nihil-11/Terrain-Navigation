@@ -191,42 +191,18 @@ class ParticleFilter:
 
         return est_x, est_y, est_z, est_yaw
 
-    # отбор гипотез и удаление слабых гипотез (пересобираем облако)
-    # используется кум. сумма весов в отрезке [0; 1], на нее накладывается N точек (гипотез)
-    # вложенный отрезок (текущая кум. сумма весов) не берется в рассмотрение, если в него не попала ни одна точка 
-    def resample(
-        self,
-        rng: np.random.Generator | None = None,
-    ):
-        if rng is None: rng = np.random.default_rng()
+    # отбор гипотез и удаление слабых гипотез (пересобираем облако) 
+    def resample(self):
+        n = len(self.particles)
+        mean_w = np.mean(self.weights)
 
-        n = self.num_particles
+        # (1.0 - 1e-9) страхует от ошибок округления float,
+        # когда все веса на самом деле равны (например, над ровным полем).
+        good_idx = np.where(self.weights >= mean_w * (1.0 - 1e-9))[0]
 
-        # защита на случай некорректной или вырожденной суммы весов
-        weight_sum = np.sum(self.weights)
-        if not np.isfinite(weight_sum) or weight_sum <= 0.0:
-            weights = np.full(n, 1.0 / n, dtype=np.float64)
-        else: weights = self.weights / weight_sum
+        # размножение выживших до полного размера N = 5000
+        repeats = int(np.ceil(n / len(good_idx)))
+        new_idx = np.tile(good_idx, repeats)[:n]
 
-        cdf = np.cumsum(weights) # кум. сумма весов образует интервал [0; 1] 
-        cdf[-1] = 1.0 # правый конец интервала = 1 (пишу явно, чтобы не было например 0.99998 тк float)
-
-        # случайный сдвиг в первом интервале [0, 1/n)
-        u0 = rng.uniform(0.0, 1.0 / n)
-
-        # позиция на интервале для каждой частицы с учетом сдвига u0 и шагом 1/n 
-        positions = u0 + np.arange(n, dtype=np.float64) / n 
-
-        # для каждой точки из positions берется индекс интервала из cdf, в который эта точка попала  
-        # side="right" для того, чтобы точка на конце интервала относилась к след. интервалу
-        indices = np.searchsorted(cdf, positions, side="right") # ai
-        indices = np.clip(indices, 0, n - 1) # ai
-
-        resampled = self.particles[indices].copy()
-        resampled[:, 0] = np.clip(resampled[:, 0], 0.0, MAP_SIZE_METERS) # ограничение координат для страховки
-        resampled[:, 1] = np.clip(resampled[:, 1], 0.0, MAP_SIZE_METERS) # ограничение координат для страховки
-        resampled[:, 2] = float(FIXED_ALTITUDE_Z) # высота остается 550м
-        resampled[:, 3] = wrap_angle(resampled[:, 3]) # приводим курс частиц к каноническому диапазону углов
-
-        self.particles = resampled # сохраняем новое состояния частиц
-        self.weights.fill(1.0 / n) # снова закидываем равномерные веса для след. итерации изменения весов
+        self.particles = self.particles[new_idx].copy()
+        self.weights.fill(1.0 / n)
